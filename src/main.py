@@ -54,6 +54,7 @@ def main(
     id: Annotated[str, Option(help="Project identifier.")] = "",
     title: Annotated[str, Option(help="Title of project.")] = "",
     logo_path: Annotated[str, Option(help="Path of the logo file.", )] = "",
+    entry_point: Annotated[str, Option(help="Path of the main Python file.", )] = "",
     hostname: Annotated[str, Option(help="Hostname of the machine to automatically upload the bundle to.")] = "",
     no_prompt: Annotated[bool, Option("--no-prompt", help="Disables user prompts.")] = False
 ):
@@ -67,10 +68,7 @@ def main(
                     config = loads(contents)
                 except:
                     pass
-        elif no_prompt:
-            print_error("batocera.json not found")
-            exit()
-        elif not confirm("Initialize project ?"):
+        elif not no_prompt and not confirm("Initialize project ?"):
             exit()
 
         if not no_prompt:
@@ -92,23 +90,40 @@ def main(
                 exit()
 
         if not no_prompt:
+            while not os.path.exists(entry_point or ""):
+                if entry_point != "":
+                    message = HTML(f'<style fg="#E5E7EB"><b>Entry point not found: {escape(entry_point)}</b></style>')
+                    print_formatted_text(message)
+
+                entry_point = ask("Entry point", default=config.get("entryPoint"))
+        else:
+            config_entry_point = config.get("entryPoint")
+            if not entry_point:
+                entry_point = config_entry_point
+            if not os.path.exists(entry_point or ""):
+                print_error("Project entry point not found")
+                exit()
+
+        if not no_prompt:
             while not os.path.exists(logo_path or ""):
-                if logo_path is not None:
+                if logo_path != "":
                     message = HTML(f'<style fg="#E5E7EB"><b>Logo not found: {escape(logo_path)}</b></style>')
                     print_formatted_text(message)
 
                 logo_path = ask("Logo path", default=config.get("logoPath"))
         else:
-            logo_path = config.get("logoPath")
+            config_logo_path = config.get("logoPath")
+            if not logo_path:
+                logo_path = config_logo_path
             if not os.path.exists(logo_path or ""):
-                print_error("Project identifier not found")
+                print_error("Project logo not found")
                 exit()
-
 
         with open("batocera.json", "w+") as file:
             config["id"] = id
             config["title"] = title
             config["logoPath"] = logo_path
+            config["entryPoint"] = entry_point
             file.write(dumps(config))
 
         message = HTML(
