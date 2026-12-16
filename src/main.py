@@ -124,7 +124,7 @@ def main(
             config["title"] = title
             config["logoPath"] = logo_path
             config["entryPoint"] = entry_point
-            file.write(dumps(config))
+            file.write(dumps(config, indent=4))
 
         message = HTML(
             f'<style fg="#A78BFA"><b>✔️</b></style>  '
@@ -181,11 +181,7 @@ def main(
             )
             print_formatted_text(message)
         except Exception as e:
-            message = HTML(
-                f'<style fg="#F52F57"><b>X</b></style> '
-                f'<style fg="#E5E7EB"><b>Failed to upload file</b></style> '
-            )
-            print_formatted_text(message)
+            print_error("Failed to upload file")
             print(e)
 
 if __name__ == "__main__":
